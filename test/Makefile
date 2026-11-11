@@ -218,6 +218,7 @@ test_srcs := \
 	read-inc-file.c \
 	read-mshot.c \
 	read-mshot-empty.c \
+	read-mshot-fuse.c \
 	read-mshot-stdin.c \
 	read-write.c \
 	recv-bundle-buf-len.c \
@@ -242,6 +243,7 @@ test_srcs := \
 	ringbuf-loop.c \
 	ringbuf-read.c \
 	ringbuf-status.c \
+	ring-dontfork-mem.c \
 	ring-leak2.c \
 	ring-leak.c \
 	ring-query.c \
