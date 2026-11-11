@@ -104,5 +104,5 @@ fn version()
     let minor = unsafe { io_uring_minor_version() };
 
     assert_eq!(major, 2);
-    assert_eq!(minor, 15);
+    assert_eq!(minor, 16);
 }

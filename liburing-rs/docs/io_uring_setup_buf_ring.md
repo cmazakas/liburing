@@ -29,8 +29,17 @@ seen yet. When more completions should be expected for a given buffer
 ID, the CQE will have **IORING_CQE_F_BUF_MORE** set in the *flags*
 member. Available since 6.12.
 
-Under the covers, this function uses [io_uring_register_buf_ring]
-to register the ring, and handles the allocation of the ring rather than
+The [io_uring_setup_buf_ring_param] function performs the exact
+same task, but allows more flexibility in configuring the buffer ring
+being created. A call to **io_uring_setup_buf_ring** can be replaced by
+providing *params-\>bgid = bgid*, *params-\>ring_entries = nentries* and
+*params-\>flags = flags*. The benefit of doing so is that fields added
+later (*min_left*, *align_shift*) are also passed through to the kernel;
+refer to [io_uring_register_buf_ring] for details on these fields.
+The value of *params-\>ring_addr* is ignored.
+
+Under the covers, these functions use [io_uring_register_buf_ring]
+to register the ring, and handle the allocation of the ring rather than
 letting the application open code it.
 
 To unregister and free a buffer group ID setup with this function, the

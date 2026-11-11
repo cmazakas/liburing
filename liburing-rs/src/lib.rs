@@ -248,6 +248,9 @@ pub use uring::io_uring_ring_dontfork;
 #[doc = include_str!("../docs/io_uring_setup_buf_ring.md")]
 pub use uring::io_uring_setup_buf_ring;
 
+#[doc = include_str!("../docs/io_uring_setup_buf_ring_param.md")]
+pub use uring::io_uring_setup_buf_ring_param;
+
 #[doc = include_str!("../docs/io_uring_submit.md")]
 pub use uring::io_uring_submit;
 
