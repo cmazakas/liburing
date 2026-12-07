@@ -128,10 +128,11 @@ to perform cleanup actions associated with the file.
 
 Some io_uring operations can allocate file descriptors directly into the
 registered file table, avoiding the regular file descriptor table
-entirely. This is done by setting the *file_index* field in the SQE
-(using [io_uring_sqe_set_target_fixed_file]) to the desired slot,
-or using **IORING_FILE_INDEX_ALLOC** to have io_uring allocate the next
-available slot.
+entirely. This is done by setting the *file_index* field in the SQE to
+the desired slot plus one, or to **IORING_FILE_INDEX_ALLOC** to have
+io_uring allocate the next available slot. The direct variants of the
+prep helpers, such as [io_uring_prep_openat_direct], take the slot
+as an argument and set the field accordingly.
 
 Operations that support direct descriptors include:
 

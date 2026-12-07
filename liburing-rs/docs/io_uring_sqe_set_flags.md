@@ -68,5 +68,5 @@ None
 
 # SEE ALSO
 
-[io_uring_submit], [io_uring_register]
-[io_uring_register_buffers] [io_uring_register_buf_ring]
+[io_uring_submit], [io_uring_register],
+[io_uring_register_buffers], [io_uring_register_buf_ring]

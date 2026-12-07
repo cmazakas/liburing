@@ -58,8 +58,13 @@ number of submitted submission queue entries. On failure it returns
 **-errno**. If the kernel doesn't support this functionality,
 **-EINVAL** will be returned. See note on the feature flag. See
 [io_uring_enter] for details on the other possible error codes. In
-addition to those, this function can also return **-ETIME** if a
-completion was not received within the specified timeframe.
+addition to those, this function can also return **-ETIME** if no
+submission queue entries were submitted and a completion was not
+received within the specified timeframe. If entries were submitted and
+no completion was received within the specified timeframe, or the wait
+was interrupted by a signal, the number of submitted entries is returned
+and *\*cqe_ptr* is set to **NULL**. Callers must check *\*cqe_ptr*
+before using it.
 
 # SEE ALSO
 

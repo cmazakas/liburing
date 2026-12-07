@@ -33,11 +33,15 @@ will see waiting on multiple requests.
 On success [io_uring_submit_and_wait_timeout] returns the number of
 submitted submission queue entries. On failure it returns **-errno**.
 See [io_uring_enter] for details on the possible error codes. In
-addition to those, this function can also return **-ETIME** if a
-completion was not received within the specified timeframe, or
-**-EAGAIN** if the queue was full and it couldn't queue the timeout
-request. Note that in earlier versions of the liburing library, the
-return value was 0 on success.
+addition to those, this function can also return **-ETIME** if no
+submission queue entries were submitted and a completion was not
+received within the specified timeframe, or **-EAGAIN** if the queue was
+full and it couldn't queue the timeout request. If entries were
+submitted and no completion was received within the specified timeframe,
+or the wait was interrupted by a signal, the number of submitted entries
+is returned and *\*cqe_ptr* is set to **NULL**. Callers must check
+*\*cqe_ptr* before using it. Note that in earlier versions of the
+liburing library, the return value was 0 on success.
 
 # SEE ALSO
 
