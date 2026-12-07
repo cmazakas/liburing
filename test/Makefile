@@ -213,6 +213,7 @@ test_srcs := \
 	poll-v-poll.c \
 	pollfree.c \
 	probe.c \
+	queue-mmap.c \
 	read-before-exit.c \
 	read-inc-buf-more.c \
 	read-inc-file.c \
@@ -228,11 +229,13 @@ test_srcs := \
 	recv-msgall-stream.c \
 	recv-mshot-drain.c \
 	recv-mshot-fair.c \
+	recv-mshot-limit.c \
 	recv-multishot.c \
 	recvmsg-inc-tail.c \
 	reg-fd-only.c \
 	reg-hint.c \
 	reg-reg-ring.c \
+	reg-wait-reg.c \
 	reg-wait.c \
 	regbuf-clone.c \
 	regbuf-merge.c \
@@ -278,12 +281,14 @@ test_srcs := \
 	sq-poll-dup.c \
 	sqpoll-exit-hang.c \
 	sq-poll-kthread.c \
+	sqpoll-sanitize.c \
 	sq-poll-share.c \
 	sqpoll-sleep.c \
 	sq-space_left.c \
 	sqe-mixed-boundary.c \
 	sqe-mixed-nop.c \
 	sqe-mixed-bad-wrap.c \
+	sqe-mixed-sanitize.c \
 	sqe-mixed-uring_cmd.c \
 	sqwait.c \
 	stdout.c \
