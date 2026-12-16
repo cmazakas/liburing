@@ -388,7 +388,12 @@ unsafe fn uring_ptr_to_u64(ptr: *const c_void) -> u64
 #[inline]
 pub unsafe fn io_uring_opcode_supported(p: *mut io_uring_probe, op: c_int) -> c_int
 {
-    if op < 0 || op > (*p).last_op.into() {
+    /*
+     * 'last_op' is the highest opcode the kernel knows about, which may
+     * be higher than the number of entries it filled in. 'ops_len' is
+     * what describes the array.
+     */
+    if op < 0 || op >= (*p).ops_len.into() {
         return 0;
     }
 
