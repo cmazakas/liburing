@@ -74,6 +74,7 @@ test_srcs := \
 	b19062a56726.c \
 	b5837bd5311d.c \
 	bind-listen.c \
+	bpf-ops-link.c \
 	buf-ring.c \
 	buf-ring-nommap.c \
 	buf-ring-mshot.c \
@@ -314,6 +315,7 @@ test_srcs := \
 	vec-regbuf.c \
 	version.c \
 	waitid.c \
+	waitid-mshot.c \
 	wait-timeout.c \
 	wakeup-hang.c \
 	wq-aff.c \
