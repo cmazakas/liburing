@@ -860,8 +860,18 @@ Issue the equivalent of a [waitid](https://man7.org/linux/man-pages/man2/waitid.
 the idtype being queried/waited for and *fd* must contain the 'pid' (or
 id) being waited for. *file_index* is the 'options' being set (the child
 state changes to wait for). *addr2* is a pointer to siginfo_t, if any,
-being filled in. See also [waitid](https://man7.org/linux/man-pages/man2/waitid.2.html) for the general description of
-the related system call. Available since 6.5.
+being filled in. *waitid_flags* accepts modifier flags (available since
+7.5): **IORING_WAITID_MULTISHOT** keeps the request armed and posts a
+CQE for each child state change, with **IORING_CQE_F_MORE** set while
+armed; it requires *addr2* to be 0, forbids **WNOWAIT**, and requires
+either **IORING_WAITID_CQE32** or **IOSQE_BUFFER_SELECT** (which writes
+*siginfo_t* into a provided buffer). **IORING_WAITID_CQE32** writes
+child state into *cqe-\>big_cqe* as a *struct io_uring_waitid_info* on
+rings with **IORING_SETUP_CQE32** or **IORING_SETUP_CQE_MIXED**.
+**IORING_WAITID_RUSAGE** also returns *struct rusage* at *addr*
+(single-shot) or after *siginfo_t* in the provided buffer (multishot),
+and cannot be used with **IORING_WAITID_CQE32**. See also [waitid](https://man7.org/linux/man-pages/man2/waitid.2.html)
+and [io_uring_prep_waitid]. Available since 6.5.
 
 <!-- -->
 

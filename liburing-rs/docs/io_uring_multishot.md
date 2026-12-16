@@ -142,9 +142,30 @@ completion, or spurious wakeups may occur.
 
 ## Multishot waitid
 
-[io_uring_prep_waitid] can operate in multishot mode by setting
-**IORING_ACCEPT_MULTISHOT** in the flags. This allows waiting for
-multiple child process state changes with a single SQE.
+[io_uring_prep_waitid] operates in multishot mode when
+**IORING_WAITID_MULTISHOT** is set in *flags* (available since kernel
+7.5). A single SQE stays armed and posts a CQE for each child state
+change. Set *infop* to **NULL** and do not pass **WNOWAIT**.
+
+Choose one of two ways to receive child state:
+
+- Set **IORING_WAITID_CQE32** on a ring created with
+  **IORING_SETUP_CQE32** or **IORING_SETUP_CQE_MIXED**. The kernel
+  writes a *struct io_uring_waitid_info* into *cqe-\>big_cqe*.
+
+- Set **IOSQE_BUFFER_SELECT** and *sqe-\>buf_group* to write *siginfo_t*
+  into a provided buffer. Add **IORING_WAITID_RUSAGE** to append *struct
+  rusage* after *siginfo_t*.
+
+``` c
+struct io_uring_sqe *sqe = io_uring_get_sqe(ring);
+io_uring_prep_waitid(sqe, P_ALL, 0, NULL, WEXITED,
+                     IORING_WAITID_MULTISHOT | IORING_WAITID_CQE32);
+```
+
+For each child event, *cqe-\>res* contains the byte length of the state
+data. The request ends on error, including **-ECHILD** when no matching
+children remain and **-ENOBUFS** when no provided buffer is available.
 
 ## Handling multishot completions
 
@@ -219,4 +240,5 @@ available and promptly return used buffers to the ring.
 [io_uring_prep_recv_multishot],
 [io_uring_prep_recvmsg_multishot],
 [io_uring_prep_read_multishot], [io_uring_prep_poll_add],
-[io_uring_prep_poll_multishot], [io_uring_prep_cancel]
+[io_uring_prep_poll_multishot], [io_uring_prep_waitid],
+[io_uring_prep_cancel]
