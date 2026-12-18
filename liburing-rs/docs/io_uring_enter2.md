@@ -1076,6 +1076,21 @@ See **IORING_OP_URING_CMD** for general usage details.
 
 Available since 6.19.
 
+<!-- -->
+
+**IORING_OP_COPY_FILE_RANGE**\
+Issue the equivalent of a [copy_file_range](https://man7.org/linux/man-pages/man2/copy_file_range.2.html) system call.
+*splice_fd_in* is the file descriptor to copy from, *splice_off_in* is
+the offset to copy from, *fd* is the file descriptor to copy to, and
+*off* is the offset to copy to. Both offsets must be explicit and
+non-negative; the file positions of the descriptors are neither read nor
+modified. *len* contains the number of bytes to copy (clamped internally
+to **MAX_RW_COUNT** per request). *splice_flags* may be 0 or
+**SPLICE_F_FD_IN_FIXED** to indicate that *splice_fd_in* is an index
+into the registered file table. Use **IOSQE_FIXED_FILE** in the SQE
+flags for a registered *fd*. See also [copy_file_range](https://man7.org/linux/man-pages/man2/copy_file_range.2.html) and
+[io_uring_prep_copy_file_range]. Available since 7.5.
+
 The *flags* field is a bit mask. The supported flags are:
 
 **IOSQE_FIXED_FILE**\

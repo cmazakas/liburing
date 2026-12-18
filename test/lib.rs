@@ -118,6 +118,14 @@ pub unsafe extern "C" fn io_uring_prep_tee(sqe: *mut io_uring_sqe, fd_in: c_int,
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn io_uring_prep_copy_file_range(sqe: *mut io_uring_sqe, fd_in: c_int,
+                                                       off_in: u64, fd_out: c_int, off_out: u64,
+                                                       nbytes: c_uint, flags: c_uint)
+{
+    liburing_rs::io_uring_prep_copy_file_range(sqe, fd_in, off_in, fd_out, off_out, nbytes, flags)
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_readv(sqe: *mut io_uring_sqe, fd: c_int,
                                              iovecs: *const iovec, nr_vecs: c_uint, offset: u64)
 {

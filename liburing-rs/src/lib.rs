@@ -397,7 +397,8 @@ pub unsafe fn io_uring_opcode_supported(p: *mut io_uring_probe, op: c_int) -> c_
         return 0;
     }
 
-    i32::from((*(*p).ops.as_ptr().add(op as _)).flags & IO_URING_OP_SUPPORTED as u16 != 0)
+    let ops = (*p).ops.as_ptr();
+    i32::from((*ops.add(op as _)).flags & IO_URING_OP_SUPPORTED as u16 != 0)
 }
 
 /*
@@ -639,6 +640,18 @@ pub unsafe fn io_uring_prep_tee(sqe: *mut io_uring_sqe, fd_in: c_int, fd_out: c_
     (*sqe).__liburing_anon_2.splice_off_in = 0;
     (*sqe).__liburing_anon_5.splice_fd_in = fd_in;
     (*sqe).__liburing_anon_3.splice_flags = splice_flags;
+}
+
+#[doc = include_str!("../docs/io_uring_prep_copy_file_range.md")]
+#[inline]
+pub unsafe fn io_uring_prep_copy_file_range(sqe: *mut io_uring_sqe, fd_in: c_int, off_in: u64,
+                                            fd_out: c_int, off_out: u64, nbytes: c_uint,
+                                            flags: c_uint)
+{
+    io_uring_prep_rw(IORING_OP_COPY_FILE_RANGE, sqe, fd_out, ptr::null_mut(), nbytes, off_out);
+    (*sqe).__liburing_anon_2.splice_off_in = off_in;
+    (*sqe).__liburing_anon_5.splice_fd_in = fd_in;
+    (*sqe).__liburing_anon_3.splice_flags = flags;
 }
 
 #[doc = include_str!("../docs/io_uring_prep_readv.md")]
@@ -1227,9 +1240,8 @@ pub unsafe fn io_uring_recvmsg_cmsg_firsthdr(o: *mut io_uring_recvmsg_out, msgh:
         return ptr::null_mut();
     }
 
-    io_uring_recvmsg_name(o).cast::<u8>()
-                            .add((*msgh).msg_namelen as _)
-                            .cast()
+    let name = io_uring_recvmsg_name(o);
+    name.cast::<u8>().add((*msgh).msg_namelen as _).cast()
 }
 
 #[doc = include_str!("../docs/io_uring_recvmsg_cmsg_nexthdr.md")]
@@ -1248,14 +1260,14 @@ pub unsafe fn io_uring_recvmsg_cmsg_nexthdr(o: *mut io_uring_recvmsg_out, msgh: 
         return ptr::null_mut();
     }
 
-    let end = io_uring_recvmsg_cmsg_firsthdr(o, msgh).cast::<u8>()
-                                                     .add((*o).controllen as _);
+    let first = io_uring_recvmsg_cmsg_firsthdr(o, msgh).cast::<u8>();
+    let end = first.add((*o).controllen as _);
 
     let cmsg = cmsg.cast::<u8>()
                    .add(CMSG_ALIGN((*cmsg).cmsg_len as usize))
                    .cast::<cmsghdr>();
 
-    if cmsg.add(1).cast::<u8>() > end {
+    if cmsg.cast::<u8>().add(mem::size_of::<cmsghdr>()) > end {
         return ptr::null_mut();
     }
 
@@ -1271,9 +1283,9 @@ pub unsafe fn io_uring_recvmsg_cmsg_nexthdr(o: *mut io_uring_recvmsg_out, msgh: 
 pub unsafe fn io_uring_recvmsg_payload(o: *mut io_uring_recvmsg_out, msgh: *mut msghdr)
                                        -> *mut c_void
 {
-    io_uring_recvmsg_name(o).cast::<u8>()
-                            .add((*msgh).msg_namelen as usize + (*msgh).msg_controllen as usize)
-                            .cast::<c_void>()
+    let name = io_uring_recvmsg_name(o).cast::<u8>();
+    name.add((*msgh).msg_namelen as usize + (*msgh).msg_controllen as usize)
+        .cast::<c_void>()
 }
 
 #[doc = include_str!("../docs/io_uring_recvmsg_payload_length.md")]
