@@ -43,7 +43,7 @@ jobs:
           fi
 
           if [ -z "$commits" ]; then
-            commits=$(git rev-parse --short=12 "$CURRENT_SHA")
+            commits=$(git rev-parse --short=12 "${CURRENT_SHA}^..${CURRENT_SHA}")
           fi
 
           printf '%s\n' "$commits" | awk '{ print "id" NR "=" $1 }' > "$GITHUB_OUTPUT"
