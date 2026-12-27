@@ -39,7 +39,7 @@ jobs:
           elif [ -n "$BEFORE_SHA" ] &&
                [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] &&
                git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            commits=$(git log --pretty="%h" --reverse "${BEFORE_SHA}..${CURRENT_SHA}")
+            commits=$(git log --pretty="%h" --reverse "${CURRENT_SHA}^..${CURRENT_SHA}")
           fi
 
           if [ -z "$commits" ]; then
