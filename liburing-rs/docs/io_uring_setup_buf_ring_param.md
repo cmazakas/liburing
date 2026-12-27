@@ -34,7 +34,7 @@ same task, but allows more flexibility in configuring the buffer ring
 being created. A call to **io_uring_setup_buf_ring** can be replaced by
 providing *params-\>bgid = bgid*, *params-\>ring_entries = nentries* and
 *params-\>flags = flags*. The benefit of doing so is that fields added
-later (*min_left*, *align_shift*) are also passed through to the kernel;
+later (*min_left*, *inc_align*) are also passed through to the kernel;
 refer to [io_uring_register_buf_ring] for details on these fields.
 The value of *params-\>ring_addr* is ignored.
 

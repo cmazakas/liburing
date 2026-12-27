@@ -20,7 +20,9 @@ struct io_uring_buf_reg {
     __u16 bgid;
     __u16 flags;
     __u32 min_left;
-    __u32 resv[5];
+    __u16 inc_align;
+    __u16 resv2;
+    __u32 resv[4];
 };
 ```
 
@@ -37,8 +39,26 @@ select a buffer have a buffer group associated with them in their
 contain the specific ID of the buffer selected. *min_left* is the
 minimum value that should be left in an incrementally consumed buffer
 ring for the buffer to be considered valid. If not set, defaults to a
-single byte. Only valid with **IOU_PBUF_RING_INC** set in *flags .* The
-rest of the fields are reserved and must be cleared to zero.
+single byte. Only valid with **IOU_PBUF_RING_INC** set in *flags .*
+*inc_align* if set, must be a power of 2. Each use of an incrementally
+consumed buffer then consumes the length of the transfer rounded up to a
+multiple of *inc_align ,* or all that is left of the buffer if that is
+less. If the buffers themselves are aligned, each completion then starts
+at an aligned address, which is mostly useful for datagram sockets,
+where each completion holds one message. The *res* field of the CQE
+still holds the actual length of the transfer. The application must
+round it up the same way to find where the next completion for that
+buffer ID starts. The padding is not written to, and it counts as
+consumed when the remainder is checked against *min_left .* For a
+multishot receive set up with [io_uring_prep_recvmsg_multishot],
+the header is aligned this way, but the name, control data and payload
+that follow it are only aligned if *msg_namelen* and *msg_controllen*
+are multiples of *inc_align* as well. A transfer that is done in
+multiple steps is padded at each step, so a receive bundle is never
+extended with more data once a part of it has completed, and a buffer
+ring used for sends should not set this field. Only valid with
+**IOU_PBUF_RING_INC** set in *flags .* Available since 7.6. The rest of
+the fields are reserved and must be cleared to zero.
 
 The *flags* argument can be set to one of the following values:
 
