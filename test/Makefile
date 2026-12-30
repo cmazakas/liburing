@@ -446,7 +446,7 @@ uninstall:
 	@rm -rf $(datadir)/liburing-test/
 
 clean:
-	@rm -f $(all_targets) $(rust_test_targets) $(asan_rust_test_targets) helpers.o output/* liburing_rs.a liburing_rs.rlib output/*
+	@rm -f $(all_targets) $(rust_test_targets) $(asan_rust_test_targets) helpers.o output/* liburing_rs_test.a liburing_rs.rlib output/*
 	@rm -rf output/
 
 runtests: all
@@ -478,22 +478,21 @@ ifeq ($(CONFIG_USE_SANITIZER),y)
 	RUSTFLAGS += -Zsanitizer=address
 endif
 
-liburing_rs: liburing.h.in
+liburing_rs: lib.rs
 	+ CC=$(CC) CXX=$(CXX) RUSTFLAGS="$(RUSTFLAGS)" cargo +nightly clippy $(CARGO_FLAGS)
 	+ CC=$(CC) CXX=$(CXX) RUSTFLAGS="$(RUSTFLAGS)" cargo +nightly build $(CARGO_FLAGS) -Z unstable-options --artifact-dir .
 	$(OBJCOPY) --weaken-symbol io_uring_get_sqe liburing_rs_test.a
-	cp liburing.h.in liburing.h
 
 %.rt: %.c $(helpers) helpers.h liburing_rs
-	$(QUIET_CC)$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< $(helpers) liburing_rs_test.a
+	$(QUIET_CC)$(CC) -I$(root)/test/liburing_rs $(CPPFLAGS) $(CFLAGS) -o $@ $< $(helpers) liburing_rs_test.a
 
 %.rt: %.cc $(helpers) helpers.h liburing_rs
-	$(QUIET_CXX)$(CXX) \
+	$(QUIET_CXX)$(CXX) -I$(root)/test/liburing_rs \
 	$(patsubst -Wmissing-prototypes,,$(CPPFLAGS)) \
 	$(patsubst -Wmissing-prototypes,,$(CXXFLAGS)) \
 	-o $@ $< $(helpers) liburing_rs_test.a
 
 liburing_rs_tests: $(rust_test_targets) $(asan_rust_test_targets)
-	rm liburing.h
 
-.PHONY: all install clean runtests runtests-loop runtests-parallel liburing_rs_tests
+.PHONY: all install clean runtests runtests-loop runtests-parallel \
+	rust-runtests-parallel liburing_rs liburing_rs_tests

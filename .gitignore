@@ -58,7 +58,7 @@
 /test/*.tt
 /test/*.dmesg
 /test/output/
-/test/liburing_rs*
+/test/liburing_rs_test.a
 /test/target/
 
 # Clang's compilation database file and directory.

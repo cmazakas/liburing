@@ -74,14 +74,12 @@ ifeq ($(CONFIG_USE_SANITIZER),y)
 	RUSTFLAGS += -Zsanitizer=address
 endif
 
-liburing_rs: liburing.h.in
+liburing_rs:
 	+ CC=$(CC) CXX=$(CXX) RUSTFLAGS="$(RUSTFLAGS)" cargo +nightly clippy $(CARGO_FLAGS)
 	+ CC=$(CC) CXX=$(CXX) RUSTFLAGS="$(RUSTFLAGS)" cargo +nightly build $(CARGO_FLAGS) -Z unstable-options --artifact-dir . --manifest-path ../test/Cargo.toml
 	$(OBJCOPY) --weaken-symbol io_uring_get_sqe liburing_rs_test.a
-	cp liburing.h.in liburing.h
 
 liburing_rs_examples: $(rust_example_targets)
-	rm liburing.h
 
 helpers.o: helpers.c
 	$(QUIET_CC)$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ -c $<
@@ -90,7 +88,7 @@ helpers.o: helpers.c
 	$(QUIET_CC)$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< $(helpers) $(LDFLAGS)
 
 %-rs: %.c $(helpers) liburing_rs
-	$(QUIET_CC)$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< $(helpers) liburing_rs_test.a $(LDFLAGS)
+	$(QUIET_CC)$(CC) -I$(root)/test/liburing_rs $(CPPFLAGS) $(CFLAGS) -o $@ $< $(helpers) liburing_rs_test.a $(LDFLAGS)
 
 clean:
 	@rm -f $(all_targets) $(rust_example_targets) liburing_rs_test.a
