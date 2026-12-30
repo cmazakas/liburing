@@ -385,8 +385,9 @@ unsafe fn uring_ptr_to_u64(ptr: *const c_void) -> u64
 }
 
 #[doc = include_str!("../docs/io_uring_opcode_supported.md")]
+#[must_use]
 #[inline]
-pub unsafe fn io_uring_opcode_supported(p: *mut io_uring_probe, op: c_int) -> c_int
+pub unsafe fn io_uring_opcode_supported(p: *const io_uring_probe, op: c_int) -> c_int
 {
     /*
      * 'last_op' is the highest opcode the kernel knows about, which may
@@ -454,13 +455,13 @@ pub unsafe fn io_uring_cqe_iter_next(iter: *mut io_uring_cqe_iter, cqe: *mut *mu
     }
 
     let head = (*iter).head;
-    (*iter).head += 1;
+    (*iter).head = (*iter).head.wrapping_add(1);
 
     let offset = (head & (*iter).mask) << (*iter).shift;
     *cqe = (*iter).cqes.add(offset as usize);
 
     if (*(*cqe)).flags & IORING_CQE_F_32 > 0 {
-        (*iter).head += 1;
+        (*iter).head = (*iter).head.wrapping_add(1);
     }
 
     true
@@ -491,7 +492,7 @@ pub unsafe fn io_uring_cq_advance(ring: *mut io_uring, nr: c_uint)
          * Ensure that the kernel only sees the new value of the head
          * index after the CQEs have been read.
          */
-        io_uring_smp_store_release((*cq).khead, *(*cq).khead + nr);
+        io_uring_smp_store_release((*cq).khead, (*(*cq).khead).wrapping_add(nr));
     }
 }
 
@@ -759,7 +760,11 @@ pub unsafe fn io_uring_prep_sendmsg(sqe: *mut io_uring_sqe, fd: c_int, msg: *con
 #[inline]
 fn __io_uring_prep_poll_mask(poll_mask: c_uint) -> c_uint
 {
-    poll_mask.to_le()
+    if cfg!(target_endian = "big") {
+        poll_mask.rotate_left(16)
+    } else {
+        poll_mask
+    }
 }
 
 #[doc = include_str!("../docs/io_uring_prep_poll_add.md")]
@@ -1488,7 +1493,7 @@ pub unsafe fn io_uring_prep_msg_ring(sqe: *mut io_uring_sqe, fd: c_int, len: c_u
                                      flags: c_uint)
 {
     io_uring_prep_rw(IORING_OP_MSG_RING, sqe, fd, ptr::null_mut(), len, data);
-    (*sqe).__liburing_anon_3.msg_ring_flags = IORING_MSG_RING_FLAGS_PASS | flags;
+    (*sqe).__liburing_anon_3.msg_ring_flags = flags;
 }
 
 #[doc = include_str!("../docs/io_uring_prep_msg_ring_fd.md")]
@@ -1553,7 +1558,7 @@ pub unsafe fn io_uring_prep_fgetxattr(sqe: *mut io_uring_sqe, fd: c_int, name: *
 #[doc = include_str!("../docs/io_uring_prep_fsetxattr.md")]
 #[inline]
 pub unsafe fn io_uring_prep_fsetxattr(sqe: *mut io_uring_sqe, fd: c_int, name: *const c_char,
-                                      value: *mut c_char, flags: c_int, len: c_uint)
+                                      value: *const c_char, flags: c_int, len: c_uint)
 {
     io_uring_prep_rw(IORING_OP_FSETXATTR, sqe, fd, name.cast(), len, value as usize as u64);
     (*sqe).__liburing_anon_3.xattr_flags = flags as _;
@@ -1760,8 +1765,9 @@ pub unsafe fn io_uring_prep_pipe_direct(sqe: *mut io_uring_sqe, fds: *mut c_int,
 
 /* Read the kernel's SQ head index with appropriate memory ordering */
 #[doc(hidden)]
+#[must_use]
 #[inline]
-pub unsafe fn io_uring_load_sq_head(ring: *mut io_uring) -> c_uint
+pub unsafe fn io_uring_load_sq_head(ring: *const io_uring) -> c_uint
 {
     /*
      * Without acquire ordering, we could overwrite a SQE before the kernel
@@ -1780,18 +1786,22 @@ pub unsafe fn io_uring_load_sq_head(ring: *mut io_uring) -> c_uint
  * the SQ ring
  */
 #[doc = include_str!("../docs/io_uring_sq_ready.md")]
+#[must_use]
 #[inline]
-pub unsafe fn io_uring_sq_ready(ring: *mut io_uring) -> c_uint
+pub unsafe fn io_uring_sq_ready(ring: *const io_uring) -> c_uint
 {
-    (*ring).sq.sqe_tail - io_uring_load_sq_head(ring)
+    (*ring).sq
+           .sqe_tail
+           .wrapping_sub(io_uring_load_sq_head(ring))
 }
 
 /*
  * Returns how much space is left in the SQ ring.
  */
 #[doc = include_str!("../docs/io_uring_sq_space_left.md")]
+#[must_use]
 #[inline]
-pub unsafe fn io_uring_sq_space_left(ring: *mut io_uring) -> c_uint
+pub unsafe fn io_uring_sq_space_left(ring: *const io_uring) -> c_uint
 {
     (*ring).sq.ring_entries - io_uring_sq_ready(ring)
 }
@@ -1810,8 +1820,9 @@ pub fn io_uring_sqe_shift_from_flags(flags: c_uint) -> c_uint
 }
 
 #[doc(hidden)]
+#[must_use]
 #[inline]
-pub unsafe fn io_uring_sqe_shift(ring: *mut io_uring) -> c_uint
+pub unsafe fn io_uring_sqe_shift(ring: *const io_uring) -> c_uint
 {
     io_uring_sqe_shift_from_flags((*ring).flags)
 }
@@ -1841,10 +1852,11 @@ pub unsafe fn io_uring_sqring_wait(ring: *mut io_uring) -> c_int
  * Returns how many unconsumed entries are ready in the CQ ring
  */
 #[doc = include_str!("../docs/io_uring_cq_ready.md")]
+#[must_use]
 #[inline]
-pub unsafe fn io_uring_cq_ready(ring: *mut io_uring) -> c_uint
+pub unsafe fn io_uring_cq_ready(ring: *const io_uring) -> c_uint
 {
-    io_uring_smp_load_acquire((*ring).cq.ktail) - *(*ring).cq.khead
+    io_uring_smp_load_acquire((*ring).cq.ktail).wrapping_sub(*(*ring).cq.khead)
 }
 
 /*
@@ -1852,8 +1864,9 @@ pub unsafe fn io_uring_cq_ready(ring: *mut io_uring) -> c_uint
  * the CQ ring
  */
 #[doc = include_str!("../docs/io_uring_cq_has_overflow.md")]
+#[must_use]
 #[inline]
-pub unsafe fn io_uring_cq_has_overflow(ring: *mut io_uring) -> bool
+pub unsafe fn io_uring_cq_has_overflow(ring: *const io_uring) -> bool
 {
     IO_URING_READ_ONCE((*ring).sq.kflags) & IORING_SQ_CQ_OVERFLOW > 0
 }
@@ -1862,8 +1875,9 @@ pub unsafe fn io_uring_cq_has_overflow(ring: *mut io_uring) -> bool
  * Returns true if the eventfd notification is currently enabled
  */
 #[doc = include_str!("../docs/io_uring_cq_eventfd_enabled.md")]
+#[must_use]
 #[inline]
-pub unsafe fn io_uring_cq_eventfd_enabled(ring: *mut io_uring) -> bool
+pub unsafe fn io_uring_cq_eventfd_enabled(ring: *const io_uring) -> bool
 {
     if (*ring).cq.kflags.is_null() {
         return true;
@@ -1969,7 +1983,7 @@ pub unsafe fn __io_uring_peek_cqe(ring: *mut io_uring, cqe_ptr: *mut *mut io_uri
         let head = *((*ring).cq.khead);
 
         cqe = ptr::null_mut();
-        available = tail - head;
+        available = tail.wrapping_sub(head);
         if available == 0 {
             break;
         }
@@ -2056,13 +2070,13 @@ pub unsafe fn _io_uring_get_sqe(ring: *mut io_uring) -> *mut io_uring_sqe
     let head = io_uring_load_sq_head(ring);
     let tail = (*sq).sqe_tail;
 
-    if tail - head >= (*sq).ring_entries {
+    if tail.wrapping_sub(head) >= (*sq).ring_entries {
         return ptr::null_mut();
     }
 
     let offset = (tail & (*sq).ring_mask) << io_uring_sqe_shift(ring);
     let sqe = (*sq).sqes.add(offset as usize);
-    (*sq).sqe_tail = tail + 1;
+    (*sq).sqe_tail = tail.wrapping_add(1);
     io_uring_initialize_sqe(sqe);
     sqe
 }
@@ -2153,10 +2167,14 @@ pub unsafe fn io_uring_buf_ring_available(ring: *mut io_uring, br: *mut io_uring
 {
     let mut head = 0;
     let ret = io_uring_buf_ring_head(ring, bgid.into(), &raw mut head);
-    if ret > 0 {
+    if ret != 0 {
         return ret;
     }
-    c_int::from((*br).__liburing_anon_1.__liburing_anon_1.as_mut().tail - head)
+    c_int::from((*br).__liburing_anon_1
+                     .__liburing_anon_1
+                     .as_mut()
+                     .tail
+                     .wrapping_sub(head))
 }
 
 #[doc = include_str!("../docs/io_uring_get_sqe.md")]
@@ -2195,8 +2213,8 @@ pub unsafe fn io_uring_get_sqe128(ring: *mut io_uring) -> *mut io_uring_sqe
     }
 
     let mut sqe: *mut io_uring_sqe;
-    if (tail + 1) & (*sq).ring_mask == 0 {
-        if (tail + 2) - head >= (*sq).ring_entries {
+    if (tail.wrapping_add(1)) & (*sq).ring_mask == 0 {
+        if (tail.wrapping_add(2)).wrapping_sub(head) >= (*sq).ring_entries {
             return ptr::null_mut();
         }
 
@@ -2204,12 +2222,12 @@ pub unsafe fn io_uring_get_sqe128(ring: *mut io_uring) -> *mut io_uring_sqe
         io_uring_prep_nop(sqe);
         (*sqe).flags |= IOSQE_CQE_SKIP_SUCCESS as u8;
         tail = (*sq).sqe_tail;
-    } else if (tail + 1) - head >= (*sq).ring_entries {
+    } else if (tail.wrapping_add(1)).wrapping_sub(head) >= (*sq).ring_entries {
         return ptr::null_mut();
     }
 
     sqe = &raw mut *(*sq).sqes.add((tail & (*sq).ring_mask) as usize);
-    (*sq).sqe_tail = tail + 2;
+    (*sq).sqe_tail = tail.wrapping_add(2);
     io_uring_initialize_sqe(sqe);
     sqe
 }
