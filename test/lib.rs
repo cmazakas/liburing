@@ -9,7 +9,7 @@ use liburing_rs::{
 use std::os::raw::{c_char, c_int, c_longlong, c_uint, c_ushort, c_void};
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_opcode_supported(p: *mut io_uring_probe, op: c_int) -> c_int
+pub unsafe extern "C" fn io_uring_opcode_supported(p: *const io_uring_probe, op: c_int) -> c_int
 {
     liburing_rs::io_uring_opcode_supported(p, op)
 }
@@ -21,7 +21,7 @@ pub unsafe extern "C" fn io_uring_cqe_shift_from_flags(flags: c_uint) -> c_uint
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_cqe_shift(ring: *mut io_uring) -> c_uint
+pub unsafe extern "C" fn io_uring_cqe_shift(ring: *const io_uring) -> c_uint
 {
     liburing_rs::io_uring_cqe_shift(ring)
 }
@@ -255,8 +255,9 @@ pub unsafe extern "C" fn io_uring_prep_nop128(sqe: *mut io_uring_sqe)
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_prep_timeout(sqe: *mut io_uring_sqe, ts: *mut __kernel_timespec,
-                                               count: c_uint, flags: c_uint)
+pub unsafe extern "C" fn io_uring_prep_timeout(sqe: *mut io_uring_sqe,
+                                               ts: *const __kernel_timespec, count: c_uint,
+                                               flags: c_uint)
 {
     liburing_rs::io_uring_prep_timeout(sqe, ts, count, flags)
 }
@@ -270,8 +271,8 @@ pub unsafe extern "C" fn io_uring_prep_timeout_remove(sqe: *mut io_uring_sqe, us
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_timeout_update(sqe: *mut io_uring_sqe,
-                                                      ts: *mut __kernel_timespec, user_data: u64,
-                                                      flags: c_uint)
+                                                      ts: *const __kernel_timespec,
+                                                      user_data: u64, flags: c_uint)
 {
     liburing_rs::io_uring_prep_timeout_update(sqe, ts, user_data, flags)
 }
@@ -317,7 +318,7 @@ pub unsafe extern "C" fn io_uring_prep_cancel64(sqe: *mut io_uring_sqe, user_dat
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_prep_cancel(sqe: *mut io_uring_sqe, user_data: *mut c_void,
+pub unsafe extern "C" fn io_uring_prep_cancel(sqe: *mut io_uring_sqe, user_data: *const c_void,
                                               flags: c_int)
 {
     liburing_rs::io_uring_prep_cancel(sqe, user_data, flags)
@@ -331,7 +332,7 @@ pub unsafe extern "C" fn io_uring_prep_cancel_fd(sqe: *mut io_uring_sqe, fd: c_i
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_link_timeout(sqe: *mut io_uring_sqe,
-                                                    ts: *mut __kernel_timespec, flags: c_uint)
+                                                    ts: *const __kernel_timespec, flags: c_uint)
 {
     liburing_rs::io_uring_prep_link_timeout(sqe, ts, flags)
 }
@@ -345,7 +346,7 @@ pub unsafe extern "C" fn io_uring_prep_connect(sqe: *mut io_uring_sqe, fd: c_int
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_bind(sqe: *mut io_uring_sqe, fd: c_int,
-                                            addr: *mut sockaddr, addrlen: socklen_t)
+                                            addr: *const sockaddr, addrlen: socklen_t)
 {
     liburing_rs::io_uring_prep_bind(sqe, fd, addr, addrlen)
 }
@@ -514,6 +515,7 @@ pub unsafe extern "C" fn io_uring_prep_send_zc(sqe: *mut io_uring_sqe, sockfd: c
     liburing_rs::io_uring_prep_send_zc(sqe, sockfd, buf, len, flags, zc_flags)
 }
 
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_send_zc_fixed(sqe: *mut io_uring_sqe, sockfd: c_int,
                                                      buf: *const c_void, len: usize, flags: c_int,
                                                      zc_flags: c_uint, buf_index: c_uint)
@@ -597,14 +599,14 @@ pub unsafe extern "C" fn io_uring_recvmsg_payload_length(o: *mut io_uring_recvms
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_openat2(sqe: *mut io_uring_sqe, dfd: c_int,
-                                               path: *const c_char, how: *mut open_how)
+                                               path: *const c_char, how: *const open_how)
 {
     liburing_rs::io_uring_prep_openat2(sqe, dfd, path, how)
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_openat2_direct(sqe: *mut io_uring_sqe, dfd: c_int,
-                                                      path: *const c_char, how: *mut open_how,
+                                                      path: *const c_char, how: *const open_how,
                                                       file_index: c_uint)
 {
     liburing_rs::io_uring_prep_openat2_direct(sqe, dfd, path, how, file_index)
@@ -612,7 +614,7 @@ pub unsafe extern "C" fn io_uring_prep_openat2_direct(sqe: *mut io_uring_sqe, df
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_epoll_ctl(sqe: *mut io_uring_sqe, epfd: c_int, fd: c_int,
-                                                 op: c_int, ev: *mut epoll_event)
+                                                 op: c_int, ev: *const epoll_event)
 {
     liburing_rs::io_uring_prep_epoll_ctl(sqe, epfd, fd, op, ev)
 }
@@ -773,7 +775,7 @@ pub unsafe extern "C" fn io_uring_prep_fgetxattr(sqe: *mut io_uring_sqe, fd: c_i
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_fsetxattr(sqe: *mut io_uring_sqe, fd: c_int,
-                                                 name: *const c_char, value: *mut c_char,
+                                                 name: *const c_char, value: *const c_char,
                                                  flags: c_int, len: c_uint)
 {
     liburing_rs::io_uring_prep_fsetxattr(sqe, fd, name, value, flags, len)
@@ -816,6 +818,14 @@ pub unsafe extern "C" fn io_uring_prep_uring_cmd128(sqe: *mut io_uring_sqe, cmd_
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn io_uring_prep_cmd_getsockname(sqe: *mut io_uring_sqe, fd: c_int,
+                                                       sockaddr: *mut sockaddr,
+                                                       sockaddr_len: *mut socklen_t, peer: c_int)
+{
+    liburing_rs::io_uring_prep_cmd_getsockname(sqe, fd, sockaddr, sockaddr_len, peer)
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_cmd_sock(sqe: *mut io_uring_sqe, cmd_op: c_int, fd: c_int,
                                                 level: c_int, optname: c_int, optval: *mut c_void,
                                                 optlen: c_int)
@@ -831,7 +841,7 @@ pub unsafe extern "C" fn io_uring_prep_waitid(sqe: *mut io_uring_sqe, idtype: id
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_prep_futex_wake(sqe: *mut io_uring_sqe, futex: *mut u32,
+pub unsafe extern "C" fn io_uring_prep_futex_wake(sqe: *mut io_uring_sqe, futex: *const u32,
                                                   val: u64, mask: u64, futex_flags: u32,
                                                   flags: c_uint)
 {
@@ -839,7 +849,7 @@ pub unsafe extern "C" fn io_uring_prep_futex_wake(sqe: *mut io_uring_sqe, futex:
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_prep_futex_wait(sqe: *mut io_uring_sqe, futex: *mut u32,
+pub unsafe extern "C" fn io_uring_prep_futex_wait(sqe: *mut io_uring_sqe, futex: *const u32,
                                                   val: u64, mask: u64, futex_flags: u32,
                                                   flags: c_uint)
 {
@@ -848,7 +858,7 @@ pub unsafe extern "C" fn io_uring_prep_futex_wait(sqe: *mut io_uring_sqe, futex:
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn io_uring_prep_futex_waitv(sqe: *mut io_uring_sqe,
-                                                   futex: *mut futex_waitv, nr_futex: u32,
+                                                   futex: *const futex_waitv, nr_futex: u32,
                                                    flags: c_uint)
 {
     liburing_rs::io_uring_prep_futex_waitv(sqe, futex, nr_futex, flags)
@@ -894,19 +904,19 @@ pub unsafe fn io_uring_prep_pipe_direct(sqe: *mut io_uring_sqe, fds: *mut c_int,
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_load_sq_head(ring: *mut io_uring) -> c_uint
+pub unsafe extern "C" fn io_uring_load_sq_head(ring: *const io_uring) -> c_uint
 {
     liburing_rs::io_uring_load_sq_head(ring)
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_sq_ready(ring: *mut io_uring) -> c_uint
+pub unsafe extern "C" fn io_uring_sq_ready(ring: *const io_uring) -> c_uint
 {
     liburing_rs::io_uring_sq_ready(ring)
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_sq_space_left(ring: *mut io_uring) -> c_uint
+pub unsafe extern "C" fn io_uring_sq_space_left(ring: *const io_uring) -> c_uint
 {
     liburing_rs::io_uring_sq_space_left(ring)
 }
@@ -918,7 +928,7 @@ pub unsafe extern "C" fn io_uring_sqe_shift_from_flags(flags: c_uint) -> c_uint
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_sqe_shift(ring: *mut io_uring) -> c_uint
+pub unsafe extern "C" fn io_uring_sqe_shift(ring: *const io_uring) -> c_uint
 {
     liburing_rs::io_uring_sqe_shift(ring)
 }
@@ -930,19 +940,19 @@ pub unsafe extern "C" fn io_uring_sqring_wait(ring: *mut io_uring) -> c_int
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_cq_ready(ring: *mut io_uring) -> c_uint
+pub unsafe extern "C" fn io_uring_cq_ready(ring: *const io_uring) -> c_uint
 {
     liburing_rs::io_uring_cq_ready(ring)
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_cq_has_overflow(ring: *mut io_uring) -> bool
+pub unsafe extern "C" fn io_uring_cq_has_overflow(ring: *const io_uring) -> bool
 {
     liburing_rs::io_uring_cq_has_overflow(ring)
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn io_uring_cq_eventfd_enabled(ring: *mut io_uring) -> bool
+pub unsafe extern "C" fn io_uring_cq_eventfd_enabled(ring: *const io_uring) -> bool
 {
     liburing_rs::io_uring_cq_eventfd_enabled(ring)
 }
