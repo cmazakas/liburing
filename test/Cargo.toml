@@ -21,3 +21,4 @@ axboe-liburing = { path = ".." }
 [profile.release-with-debug]
 inherits = "release"
 debug = "full"
+overflow-checks = true
