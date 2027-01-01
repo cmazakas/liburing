@@ -51,6 +51,7 @@
 /examples/zcrx-rs
 /examples/echo-server-rs
 
+/examples/output/
 /examples/liburing_rs_test.a
 
 /test/*.t

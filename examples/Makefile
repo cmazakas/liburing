@@ -74,10 +74,17 @@ ifeq ($(CONFIG_USE_SANITIZER),y)
 	RUSTFLAGS += -Zsanitizer=address
 endif
 
-liburing_rs:
+RS_ARTIFACT_DIR := output/rs
+RS_HEADERS := $(wildcard $(root)/test/liburing_rs/*.h)
+
+$(RS_ARTIFACT_DIR)/liburing_rs_test.a: FORCE
 	+ CC=$(CC) CXX=$(CXX) RUSTFLAGS="$(RUSTFLAGS)" cargo +nightly clippy $(CARGO_FLAGS)
-	+ CC=$(CC) CXX=$(CXX) RUSTFLAGS="$(RUSTFLAGS)" cargo +nightly build $(CARGO_FLAGS) -Z unstable-options --artifact-dir . --manifest-path ../test/Cargo.toml
-	$(OBJCOPY) --weaken-symbol io_uring_get_sqe liburing_rs_test.a
+	+ CC=$(CC) CXX=$(CXX) RUSTFLAGS="$(RUSTFLAGS)" cargo +nightly build $(CARGO_FLAGS) -Z unstable-options --artifact-dir $(RS_ARTIFACT_DIR) --manifest-path ../test/Cargo.toml
+
+liburing_rs_test.a: $(RS_ARTIFACT_DIR)/liburing_rs_test.a
+	$(OBJCOPY) --weaken-symbol io_uring_get_sqe $< $@
+
+liburing_rs: liburing_rs_test.a
 
 liburing_rs_examples: $(rust_example_targets)
 
@@ -87,10 +94,11 @@ helpers.o: helpers.c
 %: %.c $(helpers) ../src/liburing.a
 	$(QUIET_CC)$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< $(helpers) $(LDFLAGS)
 
-%-rs: %.c $(helpers) liburing_rs
+%-rs: %.c $(helpers) $(RS_HEADERS) liburing_rs_test.a
 	$(QUIET_CC)$(CC) -I$(root)/test/liburing_rs $(CPPFLAGS) $(CFLAGS) -o $@ $< $(helpers) liburing_rs_test.a $(LDFLAGS)
 
 clean:
 	@rm -f $(all_targets) $(rust_example_targets) liburing_rs_test.a
+	@rm -rf output/
 
-.PHONY: all clean liburing_rs_examples
+.PHONY: all clean liburing_rs liburing_rs_examples FORCE
